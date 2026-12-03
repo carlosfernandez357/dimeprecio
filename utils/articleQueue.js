@@ -315,6 +315,11 @@ function triggerWorker() {
           console.log(`[Queue Worker] Item #${item.id} finalizado con éxito.`);
         } catch (e) {
           console.error(`[Queue Worker] Item #${item.id} falló:`, e.message);
+          if (/429|quota|credit_balance|insufficient_quota|401|billing/i.test(String(e.message || ''))) {
+            console.error('[Queue Worker] Auto-pausado por falta de saldo o error de cuota en la API de IA.');
+            workerPaused = true;
+            break;
+          }
         }
 
         // Pausa de 3 segundos entre generaciones para no saturar APIs

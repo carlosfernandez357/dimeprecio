@@ -18,10 +18,10 @@ const DEFAULT_CONFIG = {
   current_index: 0,
   order_mode: 'city_first',     // 'city_first' | 'service_first'
   content_mode: 'recomendados_ia', // 'recomendados_ia' | 'mixto' | 'noticias' | 'tendencias' | 'curiosidades'
-  interval_seconds: 300,        // 5 minutos por defecto (mín 15s, máx 86400s)
+  interval_seconds: 7200,       // 2 horas por defecto (mín 1800s = 30 min para proteger el SEO)
   auto_publish: 1,              // 1 = published, 0 = draft
-  loop_forever: 1,              // 1 = al acabar todas las ciudades×servicios empieza nueva vuelta
-  use_fallback: 1,              // 1 = si falla la IA externa usa generador local artesanal
+  loop_forever: 0,              // 0 = no repetir en bucle infinito (protección anti-spam SEO)
+  use_fallback: 0,              // 0 = DESACTIVADO: nunca publicar plantillas repetidas si la IA falla
   selected_provinces: null,     // null = todas las 52 ciudades
   selected_sectors: null,       // null = todos los 30 servicios
   current_provincia_slug: null,
@@ -142,7 +142,7 @@ async function ensureTables() {
     `INSERT IGNORE INTO city_service_loop_config (
       id, status, cycle_number, current_index, order_mode, content_mode,
       interval_seconds, auto_publish, loop_forever, use_fallback, current_step_message
-    ) VALUES (1, 'idle', 1, 0, 'city_first', 'recomendados_ia', 300, 1, 1, 1, 'Listo para iniciar')`
+    ) VALUES (1, 'idle', 1, 0, 'city_first', 'recomendados_ia', 7200, 1, 0, 0, 'Listo para iniciar (modo seguro SEO)')`
   );
 
   tablesReady = true;
@@ -162,8 +162,8 @@ async function getConfig() {
     selected_sectors: parseJsonArray(row.selected_sectors),
     auto_publish: Number(row.auto_publish) ? 1 : 0,
     loop_forever: Number(row.loop_forever) ? 1 : 0,
-    use_fallback: Number(row.use_fallback) ? 1 : 0,
-    interval_seconds: Math.max(15, Math.min(86400, Number(row.interval_seconds) || 300)),
+    use_fallback: 0, // Bloqueado por seguridad SEO: prohibido publicar plantillas duplicadas
+    interval_seconds: Math.max(1800, Math.min(86400, Number(row.interval_seconds) || 7200)),
     cycle_number: Math.max(1, Number(row.cycle_number) || 1),
     current_index: Math.max(0, Number(row.current_index) || 0),
     total_generated: Number(row.total_generated) || 0,
@@ -566,6 +566,34 @@ async function runNextStep({ manual = false } = {}) {
       keywords: [item.sector_nombre],
     };
 
+    // Protección SEO #1: Límite diario máximo de publicaciones automáticas (máx 8/día)
+    if (!manual) {
+      const [[todayStats]] = await pool.query(
+        "SELECT COUNT(*) AS cnt FROM posts WHERE status = 'published' AND DATE(created_at) = CURDATE()"
+      );
+      if (Number(todayStats?.cnt || 0) >= 8) {
+        await setLiveMessage('Límite diario seguro SEO alcanzado (8 artículos/día). Esperando al siguiente ciclo.', loc.slug, sec.slug);
+        return { ok: true, skipped: true, reason: 'daily_seo_cap_reached' };
+      }
+    }
+
+    // Protección SEO #2: Anti-canibalización (máx 3 artículos publicados por combinación provincia×sector)
+    const [[comboStats]] = await pool.query(
+      "SELECT COUNT(*) AS cnt FROM posts WHERE status = 'published' AND provincia_slug = ? AND sector_slug = ?",
+      [loc.slug, sec.slug]
+    );
+    if (Number(comboStats?.cnt || 0) >= 3) {
+      await pool.query(
+        "UPDATE city_service_loop_items SET status = 'skipped', error_message = 'Omitido por límite anti-canibalización SEO (ya hay 3 artículos publicados)', finished_at = NOW() WHERE id = ?",
+        [item.id]
+      );
+      await pool.query(
+        "UPDATE city_service_loop_config SET current_index = ?, current_step_message = ? WHERE id = 1",
+        [item.step_index + 1, `Omitido (anti-canibalización): ${loc.nombre} · ${sec.nombre}`]
+      );
+      return { ok: true, skipped: true, reason: 'anti_cannibalization' };
+    }
+
     // Marcar como processing
     await pool.query(
       `UPDATE city_service_loop_items
@@ -595,7 +623,7 @@ async function runNextStep({ manual = false } = {}) {
       [discovery.source_type, discovery.source_title, discovery.source_url, item.id]
     );
 
-    // 2. Generar artículo con IA
+    // 2. Generar artículo con IA (NUNCA publicar fallback repetido si falla la IA)
     await setLiveMessage(
       `Redactando artículo con IA: ${sec.nombre} en ${loc.nombre} (${discovery.source_type})...`,
       loc.slug,
@@ -610,18 +638,16 @@ async function runNextStep({ manual = false } = {}) {
         category: sec.nombre,
       });
     } catch (aiErr) {
-      if (cfg.use_fallback) {
-        console.warn(`[CityServiceLoop] IA externa falló (${aiErr.message}), usando generador local de respaldo.`);
-        generated = trendsEngine.buildArtisanArticleForTrend({
-          trendQuery: discovery.fallbackQuery,
-          sectorSlug: sec.slug,
-          provinciaSlug: loc.slug,
-          sectorNombre: sec.nombre,
-          provinciaNombre: loc.nombre,
-        });
-      } else {
-        throw aiErr;
+      const errMsg = String(aiErr?.message || '');
+      // Si es un error de cuota/saldo/autenticación de la API de IA, pausar el bucle de inmediato
+      if (/429|quota|credit_balance|insufficient_quota|401|api.?key|billing/i.test(errMsg)) {
+        await pool.query(
+          "UPDATE city_service_loop_config SET status = 'paused', next_run_at = NULL, current_step_message = ? WHERE id = 1",
+          [`AUTO-PAUSADO por error de API IA (sin saldo o cuota): ${errMsg.slice(0, 140)}`]
+        ).catch(() => {});
+        clearTimer();
       }
+      throw aiErr;
     }
 
     // 3. Guardar en tabla posts
@@ -932,14 +958,14 @@ async function resetCycle({ nextCycle = false } = {}) {
 
 async function updateConfig(input = {}) {
   const current = await getConfig();
-  const intervalSeconds = Math.max(15, Math.min(86400, parseInt(input.interval_seconds, 10) || current.interval_seconds));
+  const intervalSeconds = Math.max(1800, Math.min(86400, parseInt(input.interval_seconds, 10) || current.interval_seconds));
   const orderMode = ['random', 'city_first', 'service_first'].includes(input.order_mode) ? input.order_mode : 'random';
   const contentMode = ['recomendados_ia', 'mixto', 'noticias', 'tendencias', 'curiosidades'].includes(input.content_mode)
     ? input.content_mode
     : 'recomendados_ia';
   const autoPublish = input.auto_publish === true || input.auto_publish === '1' || input.auto_publish === 'on' || input.auto_publish === 1 ? 1 : 0;
-  const loopForever = input.loop_forever === true || input.loop_forever === '1' || input.loop_forever === 'on' || input.loop_forever === 1 ? 1 : 0;
-  const useFallback = input.use_fallback === true || input.use_fallback === '1' || input.use_fallback === 'on' || input.use_fallback === 1 ? 1 : 0;
+  const loopForever = 0; // Desactivado por seguridad SEO
+  const useFallback = 0; // Desactivado por seguridad SEO (nunca publicar plantillas duplicadas)
 
   let selectedProvinces = current.selected_provinces;
   if (input.selected_provinces !== undefined) {

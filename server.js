@@ -152,6 +152,16 @@ if (!fs.existsSync(demoPdfPath)) {
 // ============================================================================
 // MIDDLEWARE PRINCIPAL
 // ============================================================================
+// Redirección canónica 301: www.dimeprecio.es -> dimeprecio.es (evita duplicidad de host)
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '').toLowerCase();
+  if (host.startsWith('www.')) {
+    const cleanHost = host.replace(/^www\./, '');
+    return res.redirect(301, `https://${cleanHost}${req.originalUrl}`);
+  }
+  next();
+});
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -557,6 +567,7 @@ async function renderProvincePage(req, res, provinciaSlug) {
     title: `Zona ${province.nombre}: Secciones y Páginas Relevantes (2026) | DimePrecio.es`,
     description: `Entra en tu sección dentro de ${province.nombre} (${(province.municipios || []).join(', ')}) para consultar precios actualizados y pedir presupuesto.`,
     canonicalUrl: `${SITE_URL}/${province.slug}`,
+    robots: provincePages.length > 0 ? 'index, follow, max-image-preview:large' : 'noindex, follow',
     province,
     provinceAds,
     provincePages,
@@ -604,10 +615,13 @@ async function renderProvinceSectorPage(req, res, provinciaSlug, sectorSlug) {
     sectorSlug: sector.slug,
   });
 
+  const exactProvPostsCount = (sectorPostsRows || []).filter(p => p.provincia_slug === province.slug).length;
+
   res.render('province-sector', {
     title: `${sector.nombre} en ${province.nombre}: Artículos, Guías y Soluciones | DimePrecio.es`,
     description: `Artículos recomendados y soluciones de ${sector.nombre.toLowerCase()} en ${province.nombre} (${(province.municipios || []).slice(0, 4).join(', ')}). Rellena el formulario del sector al final de la página.`,
     canonicalUrl: `${SITE_URL}/${province.slug}/${sector.slug}`,
+    robots: exactProvPostsCount > 0 ? 'index, follow, max-image-preview:large' : 'noindex, follow',
     province,
     sector,
     zoneConfig,
@@ -643,6 +657,7 @@ app.get('/presupuesto/:provinciaSlug/:sectorSlug', async (req, res, next) => {
     title: `Solicitar Presupuesto de ${servicioPreseleccionado || sector.nombre} en ${province.nombre} | DimePrecio.es`,
     description: `Formulario oficial de presupuesto para ${servicioPreseleccionado || sector.nombre} en ${province.nombre}. Envía tu explicación y adjunta croquis o fotos al Agente de DimePrecio.es.`,
     canonicalUrl: `${SITE_URL}/presupuesto/${province.slug}/${sector.slug}`,
+    robots: 'noindex, follow',
     province,
     sector,
     customForm,
@@ -682,7 +697,21 @@ async function handleArticleView(req, res) {
     }
 
     if (!rows.length) {
-      return res.status(404).render('error', { title: 'No encontrado', message: 'La página solicitada no existe en DimePrecio.es' });
+      // Si el artículo fue archivado/purgado en limpieza SEO, devolver 410 Gone para acelerar su desindexación en Google
+      const [archivedRows] = await pool.query(
+        `SELECT id FROM posts WHERE slug = ? AND status IN ('archived', 'deleted', 'purged') LIMIT 1`,
+        [req.params.slug]
+      ).catch(() => [[]]);
+      if (archivedRows && archivedRows.length) {
+        return res
+          .status(410)
+          .set('X-Robots-Tag', 'noindex, nofollow')
+          .render('error', { title: 'Contenido retirado (410)', message: 'Esta guía antigua ha sido retirada y consolidada en nuestras guías actualizadas de DimePrecio.es.' });
+      }
+      return res
+        .status(404)
+        .set('X-Robots-Tag', 'noindex, nofollow')
+        .render('error', { title: 'No encontrado', message: 'La página solicitada no existe en DimePrecio.es' });
     }
 
     const post = rows[0];
@@ -808,6 +837,7 @@ app.get('/for-you', async (req, res) => {
     title: `Para Ti en ${userProv.nombre} | DimePrecio.es`,
     description: `Páginas de precios seleccionadas por el algoritmo de DimePrecio.es para ${userProv.nombre}.`,
     canonicalUrl: `${SITE_URL}/for-you`,
+    robots: 'noindex, follow',
     posts,
     recommendedAds,
     sidebarData,
@@ -828,6 +858,7 @@ app.get('/trending', async (req, res) => {
     title: `En Tendencia en ${userProv.nombre} | DimePrecio.es`,
     description: `Tendencias actuales de presupuestos y tarifas en ${userProv.nombre} y toda España.`,
     canonicalUrl: `${SITE_URL}/trending`,
+    robots: 'noindex, follow',
     posts,
     recommendedAds,
     sidebarData,
@@ -852,6 +883,7 @@ app.get('/recent', async (req, res) => {
     title: `Páginas Recientes | DimePrecio.es`,
     description: `Nuevas páginas de precios y presupuestos creadas por DimePrecio.es.`,
     canonicalUrl: `${SITE_URL}/recent`,
+    robots: 'noindex, follow',
     posts,
     recommendedAds,
     sidebarData,
@@ -1154,17 +1186,16 @@ app.get('/sitemap.xml', async (req, res) => {
     const locations = rr.getLocations(true);
     const sectors = rr.getSectors(true);
     const [posts] = await pool.query(
-      "SELECT title, slug, featured_image, image_alt, published_at, updated_at, provincia_slug, sector_slug FROM posts WHERE status = 'published' ORDER BY published_at DESC LIMIT 50000"
+      "SELECT title, slug, featured_image, image_alt, published_at, updated_at, provincia_slug, sector_slug FROM posts WHERE status = 'published' AND CHAR_LENGTH(content) >= 900 ORDER BY published_at DESC LIMIT 50000"
     );
     const today = new Date().toISOString().slice(0, 10);
     const baseUrl = (SITE_URL || 'https://dimeprecio.es').replace(/\/$/, '');
 
-    // Fechas de última actualización por provincia y por combinación provincia x sector
+    // Solo incluir en sitemap las provincias y combinaciones [Provincia x Sector] con artículos reales publicados (evita páginas puerta vacías)
     const latestDateByProvSec = new Map();
     const latestDateByProv = new Map();
     for (const p of posts || []) {
-      const pDate = p.updated_at || p.published_at;
-      if (!pDate) continue;
+      const pDate = p.updated_at || p.published_at || new Date();
       const dStr = new Date(pDate).toISOString().slice(0, 10);
       if (p.provincia_slug && p.sector_slug) {
         const key = `${p.provincia_slug}__${p.sector_slug}`;
@@ -1188,12 +1219,14 @@ app.get('/sitemap.xml', async (req, res) => {
     xml += `  <url><loc>${baseUrl}/categories</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
     xml += `  <url><loc>${baseUrl}/pedir-presupuesto</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
 
-    // 2. Directorio de 52 provincias y 1.560 páginas [Provincia x Sector]
+    // 2. Solo provincias y combinaciones [Provincia x Sector] que ya cuentan con contenido editorial real publicado
     for (const loc of locations) {
-      const locMod = latestDateByProv.get(loc.slug) || '2026-01-15';
+      const locMod = latestDateByProv.get(loc.slug);
+      if (!locMod) continue;
       xml += `  <url><loc>${baseUrl}/${loc.slug}</loc><lastmod>${locMod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>\n`;
       for (const sec of sectors) {
-        const secMod = latestDateByProvSec.get(`${loc.slug}__${sec.slug}`) || locMod;
+        const secMod = latestDateByProvSec.get(`${loc.slug}__${sec.slug}`);
+        if (!secMod) continue;
         xml += `  <url><loc>${baseUrl}/${loc.slug}/${sec.slug}</loc><lastmod>${secMod}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
       }
     }
@@ -1911,17 +1944,10 @@ async function executeScheduleJob(sched) {
   const sector = rr.getSectorBySlug(sectorSlug) || { nombre: sectorSlug.replace(/-/g, ' ') };
   const loc = rr.getLocationBySlug(provinciaSlug) || { nombre: provinciaSlug.charAt(0).toUpperCase() + provinciaSlug.slice(1) };
 
-  let article;
-  try {
-    article = await generateArticle(targetQuery, sector.nombre);
-  } catch (e) {
-    article = trendsEngine.buildArtisanArticleForTrend({
-      trendQuery: targetQuery,
-      sectorSlug,
-      provinciaSlug,
-      sectorNombre: sector.nombre,
-      provinciaNombre: loc.nombre
-    });
+  // Seguridad SEO: nunca publicar plantillas repetitivas de respaldo si la IA externa falla
+  const article = await generateArticle(targetQuery, sector.nombre);
+  if (!article || !article.content || String(article.content).length < 1200) {
+    throw new Error('La IA no devolvió contenido suficiente; publicación cancelada por seguridad SEO.');
   }
 
   const slug = article.slug || rr.slugify(article.title) + '-' + Date.now().toString(36);
@@ -1970,7 +1996,7 @@ async function setupCronJobs() {
 
 // 404 Handler
 app.use((req, res) => {
-  res.status(404).render('error', { title: '404 — DimePrecio.es', message: 'La página que buscas no existe en DimePrecio.es' });
+  res.status(404).set('X-Robots-Tag', 'noindex, nofollow').render('error', { title: '404 — DimePrecio.es', message: 'La página que buscas no existe en DimePrecio.es' });
 });
 
 server.listen(PORT, async () => {
