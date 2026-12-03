@@ -1461,13 +1461,69 @@ app.get('/admin/presupuestos', requireAdmin, async (req, res) => {
   });
 });
 
-app.post('/admin/presupuestos/:id/actualizar', requireAdmin, (req, res) => {
-  rr.updateQuoteRequestAgent(req.params.id, req.body || {});
-  res.redirect('/admin/presupuestos');
+// API de notificaciones para la campana global del Admin (formularios nuevos)
+app.get('/api/admin/notifications/quotes', requireAdmin, async (req, res) => {
+  try {
+    const [[counts]] = await pool.query(
+      `SELECT
+         COUNT(*) AS totalCount,
+         SUM(CASE WHEN estado_agente = 'nuevo_en_bandeja' THEN 1 ELSE 0 END) AS unreadCount
+       FROM pp_quote_requests`
+    );
+    const [recent] = await pool.query(
+      `SELECT id, codigo, nombre_cliente, telefono_whatsapp, email_opcional,
+              provincia_nombre, municipio, sector_nombre, estado_agente, created_at
+       FROM pp_quote_requests
+       WHERE estado_agente = 'nuevo_en_bandeja'
+       ORDER BY id DESC
+       LIMIT 12`
+    );
+    res.json({
+      ok: true,
+      unreadCount: Number(counts?.unreadCount || 0),
+      totalCount: Number(counts?.totalCount || 0),
+      recent: recent || [],
+    });
+  } catch (err) {
+    console.error('[Admin Notifications Quotes Error]', err.message);
+    res.status(500).json({ ok: false, unreadCount: 0, totalCount: 0, recent: [] });
+  }
+});
+
+app.post('/admin/presupuestos/:id/actualizar', requireAdmin, async (req, res) => {
+  try {
+    const updated = await rr.updateQuoteRequestAgentAsync(req.params.id, req.body || {});
+    const wantsJson =
+      req.xhr ||
+      (req.headers.accept && req.headers.accept.includes('application/json')) ||
+      (req.headers['content-type'] && req.headers['content-type'].includes('application/json'));
+    if (wantsJson) {
+      return res.json({ ok: true, quote: updated });
+    }
+  } catch (err) {
+    console.error('[Update Quote Error]', err.message);
+    if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'))) {
+      return res.status(500).json({ ok: false, error: err.message });
+    }
+  }
+  const returnTo = (req.body && req.body.returnTo && String(req.body.returnTo).startsWith('/admin/presupuestos'))
+    ? req.body.returnTo
+    : '/admin/presupuestos';
+  res.redirect(returnTo);
 });
 
 app.post('/admin/presupuestos/:id/eliminar', requireAdmin, async (req, res) => {
-  await rr.deleteQuoteRequest(req.params.id);
+  try {
+    await rr.deleteQuoteRequest(req.params.id);
+    const wantsJson =
+      req.xhr ||
+      (req.headers.accept && req.headers.accept.includes('application/json'));
+    if (wantsJson) {
+      return res.json({ ok: true });
+    }
+  } catch (err) {
+    console.error('[Delete Quote Error]', err.message);
+  }
   res.redirect('/admin/presupuestos');
 });
 

@@ -1298,7 +1298,7 @@ function submitQuoteRequestToAgent(payload, uploadedFiles = []) {
     origen_titulo: String(payload.origen_titulo || `Solicitud en DimePrecio.es (${sec.nombre} en ${prov.nombre})`).trim(),
     nombre_cliente: String(payload.nombre_cliente || 'Vecino Solicitud Web').trim(),
     telefono_whatsapp: String(payload.telefono_whatsapp || '').trim(),
-    email_opcional: String(payload.email_opcional || '').trim(),
+    email_opcional: String(payload.email_opcional || payload.email || payload.correo || '').trim(),
     campos_formulario_json: camposFormulario,
     explicacion_cliente: String(payload.explicacion_cliente || '').trim(),
     archivos_adjuntos: uploadedFiles.map(f => ({
@@ -1469,11 +1469,69 @@ function updateQuoteRequestAgent(quoteId, payload) {
     );
   }
   saveStore();
-  syncEntityToDatabase('pp_quote_requests', q);
   return {
     ...q,
     mensajes_negocio: buildBusinessModelMessages(q),
   };
+}
+
+async function updateQuoteRequestAgentAsync(quoteId, payload = {}) {
+  const updatedInMem = updateQuoteRequestAgent(quoteId, payload);
+  try {
+    const db = require('../db');
+    if (db) {
+      const sets = [];
+      const params = [];
+      if (payload.estado_agente !== undefined) {
+        sets.push('estado_agente = ?');
+        params.push(String(payload.estado_agente));
+      }
+      if (payload.modelo_negocio_aplicado !== undefined) {
+        sets.push('modelo_negocio_aplicado = ?');
+        params.push(String(payload.modelo_negocio_aplicado));
+      }
+      if (payload.precio_venta_lead !== undefined) {
+        sets.push('precio_venta_lead = ?');
+        params.push(Number(payload.precio_venta_lead));
+      }
+      if (payload.valor_estimado_trabajo !== undefined) {
+        sets.push('valor_estimado_trabajo = ?');
+        params.push(Number(payload.valor_estimado_trabajo));
+      }
+      if (payload.notas_agente !== undefined) {
+        sets.push('notas_agente = ?');
+        params.push(String(payload.notas_agente));
+      }
+      if (payload.contacto_desbloqueado !== undefined) {
+        const unlocked =
+          payload.contacto_desbloqueado === true ||
+          payload.contacto_desbloqueado === 'true' ||
+          payload.contacto_desbloqueado === '1' ||
+          payload.contacto_desbloqueado === 1
+            ? 1
+            : 0;
+        sets.push('contacto_desbloqueado = ?');
+        params.push(unlocked);
+      }
+      if (sets.length > 0) {
+        params.push(quoteId, quoteId);
+        await db.query(
+          `UPDATE pp_quote_requests SET ${sets.join(', ')} WHERE id = ? OR codigo = ?`,
+          params
+        );
+      }
+      const [rows] = await db.query(
+        'SELECT * FROM pp_quote_requests WHERE id = ? OR codigo = ? LIMIT 1',
+        [quoteId, quoteId]
+      );
+      if (rows && rows[0]) {
+        return rows[0];
+      }
+    }
+  } catch (e) {
+    console.error('[updateQuoteRequestAgentAsync DB Error]', e.message);
+  }
+  return updatedInMem;
 }
 
 // ============================================================================
@@ -1939,6 +1997,7 @@ module.exports = {
   getQuoteRequestsAsync,
   deleteQuoteRequest,
   updateQuoteRequestAgent,
+  updateQuoteRequestAgentAsync,
   buildBusinessModelMessages,
   searchEverything,
   getAdminOverviewStats,

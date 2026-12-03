@@ -5,6 +5,216 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clientes Captados (Formularios por Sector) — DimePrecio.es</title>
   <link rel="stylesheet" href="/css/admin.css">
+  <style>
+    .leads-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .leads-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+    .leads-kpi-card:hover {
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+    .leads-kpi-card.active-kpi {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.12);
+    }
+    .leads-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+    }
+    .leads-view-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .leads-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .leads-tab-btn:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .leads-tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    }
+    .leads-search-input {
+      padding: 9px 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13px;
+      min-width: 250px;
+      background: #f8fafc;
+    }
+    .leads-search-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    /* Ventanas / Bloques Kanban y Agrupados */
+    .windows-board-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .window-block {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .window-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    .window-block-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .window-block-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+    .mini-lead-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      transition: all 0.15s ease;
+    }
+    .mini-lead-card:hover {
+      border-color: #94a3b8;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    }
+    .mini-lead-card.is-new {
+      border-left: 4px solid #ef4444;
+    }
+    .mini-lead-card.is-progress {
+      border-left: 4px solid #f59e0b;
+    }
+    .mini-lead-card.is-done {
+      border-left: 4px solid #16a34a;
+    }
+    .contact-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0;
+    }
+    .contact-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+    .chip-phone {
+      background: #ecfdf5;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+    .chip-wa {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .chip-email {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      word-break: break-all;
+    }
+    .chip-muted {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+      font-weight: 600;
+    }
+    .quote-highlight {
+      animation: quoteFlash 2.2s ease;
+      box-shadow: 0 0 0 3px #2563eb !important;
+    }
+    @keyframes quoteFlash {
+      0% { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.65); background: #eff6ff; }
+      100% { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); background: #ffffff; }
+    }
+    .lead-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lead-modal-backdrop.open {
+      display: flex;
+    }
+    .lead-modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 55px rgba(15, 23, 42, 0.35);
+    }
+  </style>
 </head>
 <body>
   <%- include("partials/header") %>
@@ -13,117 +223,721 @@
     <%- include("partials/sidebar") %>
 
     <main class="admin-main" style="padding:28px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:24px;">
+      <%
+        const allQ = Array.isArray(quotes) ? quotes : [];
+        const countTotal = allQ.length;
+        const countNew = allQ.filter(q => (q.estado_agente || 'nuevo_en_bandeja') === 'nuevo_en_bandeja').length;
+        const countProgress = allQ.filter(q => q.estado_agente === 'enviado_profesional').length;
+        const countDone = allQ.filter(q => q.estado_agente === 'desbloqueado_pagado' || q.estado_agente === 'en_seguimiento_comision').length;
+      %>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
         <div>
-          <h1 style="margin:0 0 6px;font-size:26px;color:#0f172a;">📥 Clientes Captados desde los Formularios de cada Sector</h1>
-          <p style="margin:0;color:#475569;font-size:14.5px;">
-            Aquí llegan directamente todos los clientes que han encontrado un artículo o página de sector (ej. <em>"arreglar mi baño en Madrid"</em>) y han rellenado el formulario inferior con su teléfono, respuestas y archivos adjuntos.
+          <h1 style="margin:0 0 6px;font-size:26px;color:#0f172a;">📥 Gestión de Formularios y Clientes Captados</h1>
+          <p style="margin:0;color:#475569;font-size:14px;">
+            Visualiza todos los clientes con nombre, teléfono y <strong>correo electrónico</strong>. Cambia entre la <strong>lista completa</strong> o <strong>bloques por ventanas</strong> (por Estado, por Ciudades o por Servicios).
           </p>
         </div>
 
         <form method="GET" action="/admin/presupuestos" style="display:flex;gap:8px;flex-wrap:wrap;">
-          <select name="provincia" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+          <select name="provincia" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;">
             <option value="">Todas las provincias</option>
             <% (allLocations || []).forEach(function(loc) { %>
               <option value="<%= loc.slug %>" <%= filters.provincia_slug === loc.slug ? 'selected' : '' %>><%= loc.nombre %></option>
             <% }); %>
           </select>
-          <select name="sector" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+          <select name="sector" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;">
             <option value="">Todos los sectores</option>
             <% (allSectors || []).forEach(function(sec) { %>
               <option value="<%= sec.slug %>" <%= filters.sector_slug === sec.slug ? 'selected' : '' %>><%= sec.nombre %></option>
             <% }); %>
           </select>
           <button type="submit" style="background:#0f172a;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;cursor:pointer;">Filtrar</button>
+          <% if (filters.provincia_slug || filters.sector_slug) { %>
+            <a href="/admin/presupuestos" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:9px 12px;border-radius:8px;font-weight:700;font-size:13px;text-decoration:none;">Limpiar</a>
+          <% } %>
         </form>
       </div>
 
-      <% if (!quotes || quotes.length === 0) { %>
-        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:30px;text-align:center;color:#64748b;">
-          No hay solicitudes para los filtros seleccionados.
+      <!-- KPIs CLICABLES -->
+      <div class="leads-kpi-grid">
+        <button type="button" class="leads-kpi-card active-kpi" data-kpi-filter="all" onclick="setStatusQuickFilter('all', this)">
+          <div style="font-size:11.5px;font-weight:800;color:#64748b;text-transform:uppercase;">📋 Total Formularios</div>
+          <div id="kpi-total" style="font-size:28px;font-weight:800;color:#0f172a;margin-top:4px;"><%= countTotal %></div>
+          <div style="font-size:12px;color:#64748b;">Ver todos sin filtro</div>
+        </button>
+
+        <button type="button" class="leads-kpi-card" data-kpi-filter="nuevo_en_bandeja" onclick="setStatusQuickFilter('nuevo_en_bandeja', this)" style="border-left:4px solid #ef4444;">
+          <div style="font-size:11.5px;font-weight:800;color:#dc2626;text-transform:uppercase;">🔴 Pendientes / Nuevos</div>
+          <div id="kpi-new" style="font-size:28px;font-weight:800;color:#dc2626;margin-top:4px;"><%= countNew %></div>
+          <div style="font-size:12px;color:#991b1b;">Avisados en la campana</div>
+        </button>
+
+        <button type="button" class="leads-kpi-card" data-kpi-filter="enviado_profesional" onclick="setStatusQuickFilter('enviado_profesional', this)" style="border-left:4px solid #f59e0b;">
+          <div style="font-size:11.5px;font-weight:800;color:#b45309;text-transform:uppercase;">🟡 En Gestión</div>
+          <div id="kpi-progress" style="font-size:28px;font-weight:800;color:#b45309;margin-top:4px;"><%= countProgress %></div>
+          <div style="font-size:12px;color:#92400e;">Contactados / en trámite</div>
+        </button>
+
+        <button type="button" class="leads-kpi-card" data-kpi-filter="desbloqueado_pagado" onclick="setStatusQuickFilter('desbloqueado_pagado', this)" style="border-left:4px solid #16a34a;">
+          <div style="font-size:11.5px;font-weight:800;color:#15803d;text-transform:uppercase;">🟢 Atendidos / Cerrados</div>
+          <div id="kpi-done" style="font-size:28px;font-weight:800;color:#15803d;margin-top:4px;"><%= countDone %></div>
+          <div style="font-size:12px;color:#166534;">Finalizados o en seguimiento</div>
+        </button>
+      </div>
+
+      <!-- BARRA DE PESTAÑAS (LISTA DE TODOS + VENTANAS POR ESTADO / CIUDAD / SERVICIO) + BUSCADOR -->
+      <div class="leads-toolbar">
+        <div class="leads-view-tabs" role="tablist" aria-label="Modos de vista de clientes">
+          <button type="button" class="leads-tab-btn active" data-view-tab="list" onclick="switchLeadsView('list')">
+            <span>📋</span>
+            <span>Lista de Todos</span>
+          </button>
+          <button type="button" class="leads-tab-btn" data-view-tab="status" onclick="switchLeadsView('status')">
+            <span>🗂️</span>
+            <span>Ventanas por Estado</span>
+          </button>
+          <button type="button" class="leads-tab-btn" data-view-tab="city" onclick="switchLeadsView('city')">
+            <span>📍</span>
+            <span>Ventanas por Ciudades</span>
+          </button>
+          <button type="button" class="leads-tab-btn" data-view-tab="service" onclick="switchLeadsView('service')">
+            <span>🛠️</span>
+            <span>Ventanas por Servicios</span>
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input
+            type="search"
+            id="leadsQuickSearch"
+            class="leads-search-input"
+            placeholder="🔍 Buscar por nombre, correo, teléfono, ciudad..."
+            oninput="applyLeadsSearchAndRender()"
+          >
+        </div>
+      </div>
+
+      <% if (!allQ || allQ.length === 0) { %>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:36px;text-align:center;color:#64748b;">
+          <div style="font-size:32px;margin-bottom:8px;">📭</div>
+          <strong>No hay solicitudes para los filtros seleccionados.</strong>
         </div>
       <% } %>
 
-      <% (quotes || []).forEach(function(q) { %>
-        <div id="quote-<%= q.id %>" style="background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:0 4px 15px rgba(15,23,42,0.04);">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;">
-            <div>
-              <span style="background:#0f172a;color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;"><%= q.codigo %></span>
-              <span style="background:#dbeafe;color:#1d4ed8;font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;margin-left:6px;">
-                📍 <%= q.provincia_nombre %> · <%= q.municipio %>
-              </span>
-              <span style="background:#f1f5f9;color:#334155;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;margin-left:6px;">
-                🛠️ <%= q.sector_nombre %>
-              </span>
-              <h2 style="margin:10px 0 4px;font-size:20px;color:#0f172a;">
-                Cliente: <%= q.nombre_cliente %> —
-                <a href="tel:<%= q.telefono_whatsapp %>" style="color:#15803d;text-decoration:none;">📞 <%= q.telefono_whatsapp %></a>
-                ·
-                <a href="https://wa.me/34<%= String(q.telefono_whatsapp || '').replace(/[^0-9]/g, '') %>" target="_blank" style="color:#15803d;font-size:14px;text-decoration:underline;">Abrir WhatsApp ↗</a>
-              </h2>
-              <div style="font-size:12.5px;color:#64748b;">
-                Recibido: <%= new Date(q.created_at).toLocaleString('es-ES') %> · Página desde la que envió el formulario: <strong><%= q.origen_titulo %></strong>
+      <!-- VISTA 1: LISTA COMPLETA DE TODOS (CON CORREO ELECTRÓNICO + TELEFONO + NOTAS) -->
+      <section id="view-panel-list">
+        <% allQ.forEach(function(q) {
+          const st = q.estado_agente || 'nuevo_en_bandeja';
+          const cleanTel = String(q.telefono_whatsapp || '').replace(/[^0-9]/g, '');
+          const borderLeftColor = st === 'nuevo_en_bandeja' ? '#ef4444' : (st === 'enviado_profesional' ? '#f59e0b' : '#16a34a');
+          const statusLabel = st === 'nuevo_en_bandeja' ? '🔴 Pendiente de contactar' : (st === 'enviado_profesional' ? '🟡 En gestión' : '🟢 Atendido / Cerrado');
+          const searchHaystack = [q.codigo, q.nombre_cliente, q.telefono_whatsapp, q.email_opcional, q.provincia_nombre, q.municipio, q.sector_nombre, q.explicacion_cliente].join(' ').toLowerCase();
+        %>
+          <div
+            id="quote-<%= q.id %>"
+            class="full-lead-card"
+            data-lead-id="<%= q.id %>"
+            data-lead-status="<%= st %>"
+            data-lead-search="<%= searchHaystack %>"
+            style="background:#fff;border:1px solid #cbd5e1;border-left:5px solid <%= borderLeftColor %>;border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:0 4px 15px rgba(15,23,42,0.04);"
+          >
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;">
+              <div style="flex:1;min-width:280px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;">
+                  <span style="background:#0f172a;color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;"><%= q.codigo %></span>
+                  <span class="full-card-status-badge" style="background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;">
+                    <%= statusLabel %>
+                  </span>
+                  <span style="background:#dbeafe;color:#1d4ed8;font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;">
+                    📍 <%= q.provincia_nombre %> · <%= q.municipio %>
+                  </span>
+                  <span style="background:#f1f5f9;color:#334155;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;">
+                    🛠️ <%= q.sector_nombre %>
+                  </span>
+                </div>
+
+                <h2 style="margin:6px 0 6px;font-size:20px;color:#0f172a;">
+                  👤 <%= q.nombre_cliente %>
+                </h2>
+
+                <!-- BLOQUE DE CONTACTO COMPLETO: TELÉFONO + WHATSAPP + CORREO ELECTRÓNICO -->
+                <div class="contact-chips">
+                  <% if (q.telefono_whatsapp && String(q.telefono_whatsapp).trim()) { %>
+                    <a href="tel:<%= q.telefono_whatsapp %>" class="contact-chip chip-phone">
+                      📞 <%= q.telefono_whatsapp %>
+                    </a>
+                    <% if (cleanTel) { %>
+                      <a href="https://wa.me/34<%= cleanTel %>" target="_blank" rel="noopener noreferrer" class="contact-chip chip-wa">
+                        💬 WhatsApp ↗
+                      </a>
+                    <% } %>
+                  <% } else { %>
+                    <span class="contact-chip chip-muted">📞 Sin teléfono</span>
+                  <% } %>
+
+                  <% if (q.email_opcional && String(q.email_opcional).trim()) { %>
+                    <a href="mailto:<%= q.email_opcional %>" class="contact-chip chip-email">
+                      ✉️ <%= q.email_opcional %>
+                    </a>
+                    <button
+                      type="button"
+                      onclick="copyTextToClipboard('<%= String(q.email_opcional).replace(/'/g, "\\'") %>', this)"
+                      style="background:#ffffff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;"
+                    >
+                      📋 Copiar correo
+                    </button>
+                  <% } else { %>
+                    <span class="contact-chip chip-muted">✉️ Sin correo</span>
+                  <% } %>
+                </div>
+
+                <div style="font-size:12.5px;color:#64748b;margin-top:6px;">
+                  🕒 Recibido: <strong><%= new Date(q.created_at).toLocaleString('es-ES') %></strong> · Origen: <strong><%= q.origen_titulo %></strong>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <form method="POST" action="/admin/presupuestos/<%= q.id %>/actualizar" onsubmit="return handleInlineStatusSubmit(event, <%= q.id %>)" style="display:flex;gap:8px;align-items:center;margin:0;">
+                  <select name="estado_agente" id="list-status-<%= q.id %>" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:700;background:#fff;">
+                    <option value="nuevo_en_bandeja" <%= st === 'nuevo_en_bandeja' ? 'selected' : '' %>>🔴 Pendiente de contactar</option>
+                    <option value="enviado_profesional" <%= st === 'enviado_profesional' ? 'selected' : '' %>>🟡 En gestión</option>
+                    <option value="desbloqueado_pagado" <%= (st === 'desbloqueado_pagado' || st === 'en_seguimiento_comision') ? 'selected' : '' %>>🟢 Atendido / Cerrado</option>
+                  </select>
+                  <button type="submit" style="background:#0f172a;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;">
+                    Guardar Estado
+                  </button>
+                </form>
+                <form method="POST" action="/admin/presupuestos/<%= q.id %>/eliminar" onsubmit="return confirm('¿Eliminar permanentemente este presupuesto del cliente <%= String(q.nombre_cliente || '').replace(/'/g, '') %>?');" style="margin:0;">
+                  <button type="submit" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:8px 12px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;" title="Eliminar este presupuesto">
+                    🗑️ Borrar
+                  </button>
+                </form>
               </div>
             </div>
 
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <form method="POST" action="/admin/presupuestos/<%= q.id %>/actualizar" style="display:flex;gap:8px;align-items:center;margin:0;">
-                <select name="estado_agente" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:700;">
-                  <option value="nuevo_en_bandeja" <%= q.estado_agente === 'nuevo_en_bandeja' ? 'selected' : '' %>>🔴 Pendiente de contactar</option>
-                  <option value="enviado_profesional" <%= q.estado_agente === 'enviado_profesional' ? 'selected' : '' %>>🟡 En gestión</option>
-                  <option value="desbloqueado_pagado" <%= q.estado_agente === 'desbloqueado_pagado' ? 'selected' : '' %>>🟢 Atendido / Cerrado</option>
-                </select>
-                <button type="submit" style="background:#0f172a;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;">
-                  Guardar Estado
-                </button>
-              </form>
-              <form method="POST" action="/admin/presupuestos/<%= q.id %>/eliminar" onsubmit="return confirm('¿Eliminar permanentemente este presupuesto del cliente <%= q.nombre_cliente %>?');" style="margin:0;">
-                <button type="submit" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:8px 12px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;" title="Eliminar este presupuesto">
-                  🗑️ Borrar
-                </button>
-              </form>
-            </div>
-          </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:16px;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
+                <h3 style="margin:0 0 8px;font-size:14px;color:#0f172a;">📝 Explicación escrita por el cliente</h3>
+                <p style="margin:0 0 14px;font-size:14px;color:#1e293b;line-height:1.55;background:#fff;padding:12px;border-radius:8px;border:1px solid #cbd5e1;">
+                  "<%= q.explicacion_cliente || 'Sin comentario adicional' %>"
+                </p>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:16px;">
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
-              <h3 style="margin:0 0 8px;font-size:14px;color:#0f172a;">📝 Explicación escrita por el cliente</h3>
-              <p style="margin:0 0 14px;font-size:14px;color:#1e293b;line-height:1.55;background:#fff;padding:12px;border-radius:8px;border:1px solid #cbd5e1;">
-                "<%= q.explicacion_cliente %>"
-              </p>
-
-              <h4 style="margin:0 0 8px;font-size:12.5px;color:#475569;text-transform:uppercase;">Respuestas al formulario de <%= q.sector_nombre %>:</h4>
-              <ul style="margin:0;padding-left:18px;font-size:13px;color:#334155;line-height:1.6;">
-                <% Object.entries(q.campos_formulario_json || {}).forEach(function([k, val]) { %>
-                  <li><strong><%= k.replace(/_/g, ' ') %>:</strong> <%= val %></li>
-                <% }); %>
-              </ul>
-
-              <% if (q.archivos_adjuntos && q.archivos_adjuntos.length > 0) { %>
-                <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
-                  <strong style="font-size:12.5px;color:#1d4ed8;display:block;margin-bottom:6px;">📎 Archivos / Fotos subidos por el cliente:</strong>
-                  <% q.archivos_adjuntos.forEach(function(file) { %>
-                    <a href="/admin/archivos/forms/<%= encodeURIComponent(file.filename) %>" download style="display:inline-block;background:#dbeafe;color:#1e40af;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:700;margin-right:6px;">
-                      📥 Descargar <%= file.originalName || file.filename %>
-                    </a>
+                <h4 style="margin:0 0 8px;font-size:12.5px;color:#475569;text-transform:uppercase;">Respuestas al formulario de <%= q.sector_nombre %>:</h4>
+                <ul style="margin:0;padding-left:18px;font-size:13px;color:#334155;line-height:1.6;">
+                  <% const fieldEntries = Object.entries(q.campos_formulario_json || {}); %>
+                  <% if (!fieldEntries.length) { %>
+                    <li style="color:#94a3b8;">Sin campos adicionales registrados</li>
+                  <% } %>
+                  <% fieldEntries.forEach(function([k, val]) { %>
+                    <li><strong><%= k.replace(/_/g, ' ') %>:</strong> <%= val %></li>
                   <% }); %>
-                </div>
-              <% } %>
-            </div>
+                </ul>
 
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
-              <form method="POST" action="/admin/presupuestos/<%= q.id %>/actualizar" style="display:grid;gap:10px;">
-                <label style="font-size:13px;font-weight:700;color:#0f172a;">Tus notas privadas sobre este cliente:</label>
-                <textarea name="notas_agente" rows="5" placeholder="Anota aquí con qué profesional has hablado o cualquier seguimiento..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;"><%= q.notas_agente || '' %></textarea>
-                <button type="submit" style="justify-self:start;background:#2563eb;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">
-                  Guardar Notas
-                </button>
-              </form>
+                <% if (q.archivos_adjuntos && q.archivos_adjuntos.length > 0) { %>
+                  <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+                    <strong style="font-size:12.5px;color:#1d4ed8;display:block;margin-bottom:6px;">📎 Archivos / Fotos subidos por el cliente:</strong>
+                    <% q.archivos_adjuntos.forEach(function(file) { %>
+                      <a href="/admin/archivos/forms/<%= encodeURIComponent(file.filename) %>" download style="display:inline-block;background:#dbeafe;color:#1e40af;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px;font-weight:700;margin-right:6px;margin-bottom:6px;">
+                        📥 Descargar <%= file.originalName || file.filename %>
+                      </a>
+                    <% }); %>
+                  </div>
+                <% } %>
+              </div>
+
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
+                <form method="POST" action="/admin/presupuestos/<%= q.id %>/actualizar" onsubmit="return handleInlineNotesSubmit(event, <%= q.id %>)" style="display:grid;gap:10px;">
+                  <label style="font-size:13px;font-weight:700;color:#0f172a;">Tus notas privadas sobre este cliente:</label>
+                  <textarea name="notas_agente" id="list-notes-<%= q.id %>" rows="5" placeholder="Anota aquí con qué profesional has hablado o cualquier seguimiento..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;"><%= q.notas_agente || '' %></textarea>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <button type="submit" style="background:#2563eb;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">
+                      Guardar Notas
+                    </button>
+                    <span id="list-notes-saved-<%= q.id %>" style="font-size:12px;color:#15803d;font-weight:700;display:none;">✔ Guardado</span>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
-        </div>
-      <% }); %>
+        <% }); %>
+      </section>
+
+      <!-- VISTA 2, 3 y 4: CONTENEDOR DINÁMICO DE BLOQUES POR VENTANAS (ESTADO / CIUDADES / SERVICIOS) -->
+      <section id="view-panel-windows" style="display:none;">
+        <div id="windowsBoardContainer" class="windows-board-grid"></div>
+      </section>
     </main>
   </div>
+
+  <!-- MODAL DE FICHA COMPLETA DESDE CUALQUIER VENTANA -->
+  <div id="leadDetailModal" class="lead-modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this) closeLeadModal();">
+    <div class="lead-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:16px;">
+        <div>
+          <div id="modalLeadBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+          <h2 id="modalLeadName" style="margin:0;font-size:21px;color:#0f172a;"></h2>
+          <div id="modalLeadMeta" style="font-size:12.5px;color:#64748b;margin-top:4px;"></div>
+        </div>
+        <button type="button" onclick="closeLeadModal()" style="background:#f1f5f9;border:none;width:34px;height:34px;border-radius:8px;font-size:18px;cursor:pointer;color:#475569;">✕</button>
+      </div>
+
+      <div id="modalLeadContacts" class="contact-chips" style="margin-bottom:16px;"></div>
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px;margin-bottom:16px;">
+        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:6px;">📝 Explicación del cliente</div>
+        <div id="modalLeadExplanation" style="font-size:14px;color:#1e293b;line-height:1.55;background:#fff;padding:12px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:12px;"></div>
+        <div style="font-size:12px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:6px;">Respuestas del formulario</div>
+        <ul id="modalLeadFields" style="margin:0;padding-left:18px;font-size:13px;color:#334155;line-height:1.6;"></ul>
+        <div id="modalLeadFiles" style="margin-top:12px;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr;gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px;">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:13px;font-weight:700;color:#0f172a;">Estado:</label>
+          <select id="modalLeadStatus" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:700;background:#fff;">
+            <option value="nuevo_en_bandeja">🔴 Pendiente de contactar</option>
+            <option value="enviado_profesional">🟡 En gestión</option>
+            <option value="desbloqueado_pagado">🟢 Atendido / Cerrado</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:13px;font-weight:700;color:#0f172a;margin-bottom:6px;">Notas privadas:</label>
+          <textarea id="modalLeadNotes" rows="4" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;"></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <button type="button" onclick="deleteLeadFromModal()" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:9px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">
+            🗑️ Borrar cliente
+          </button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" onclick="closeLeadModal()" style="background:#f1f5f9;color:#334155;border:none;padding:9px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">Cerrar</button>
+            <button type="button" onclick="saveLeadFromModal()" style="background:#0f172a;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">💾 Guardar cambios</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include("partials/footer") %>
+
+  <script>
+    var ALL_LEADS = <%- JSON.stringify((allQ || []).map(function(q) {
+      return {
+        id: q.id,
+        codigo: q.codigo || '',
+        nombre_cliente: q.nombre_cliente || 'Cliente Web',
+        telefono_whatsapp: q.telefono_whatsapp || '',
+        email_opcional: q.email_opcional || '',
+        provincia_slug: q.provincia_slug || '',
+        provincia_nombre: q.provincia_nombre || 'Sin provincia',
+        municipio: q.municipio || '',
+        sector_slug: q.sector_slug || '',
+        sector_nombre: q.sector_nombre || 'Sin servicio',
+        origen_titulo: q.origen_titulo || '',
+        explicacion_cliente: q.explicacion_cliente || '',
+        campos_formulario_json: q.campos_formulario_json || {},
+        archivos_adjuntos: q.archivos_adjuntos || [],
+        estado_agente: q.estado_agente || 'nuevo_en_bandeja',
+        notas_agente: q.notas_agente || '',
+        created_at: q.created_at
+      };
+    })).replace(/<\/script/gi, '<\\/script') %>;
+
+    var currentViewMode = localStorage.getItem('dp_leads_view') || 'list';
+    var currentStatusFilter = 'all';
+    var activeModalLeadId = null;
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function normalizeStatusGroup(st) {
+      if (st === 'enviado_profesional') return 'enviado_profesional';
+      if (st === 'desbloqueado_pagado' || st === 'en_seguimiento_comision') return 'desbloqueado_pagado';
+      return 'nuevo_en_bandeja';
+    }
+
+    function statusMeta(st) {
+      var g = normalizeStatusGroup(st);
+      if (g === 'enviado_profesional') return { label: '🟡 En gestión', cls: 'is-progress', color: '#f59e0b', bg: '#fffbeb', text: '#b45309' };
+      if (g === 'desbloqueado_pagado') return { label: '🟢 Atendido / Cerrado', cls: 'is-done', color: '#16a34a', bg: '#f0fdf4', text: '#15803d' };
+      return { label: '🔴 Pendiente de contactar', cls: 'is-new', color: '#ef4444', bg: '#fef2f2', text: '#dc2626' };
+    }
+
+    function copyTextToClipboard(text, btn) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          if (btn) {
+            var old = btn.textContent;
+            btn.textContent = '✔ Copiado';
+            setTimeout(function() { btn.textContent = old; }, 1600);
+          }
+        });
+      }
+    }
+
+    function updateKpiCounters() {
+      var total = ALL_LEADS.length;
+      var n = 0, p = 0, d = 0;
+      ALL_LEADS.forEach(function(q) {
+        var g = normalizeStatusGroup(q.estado_agente);
+        if (g === 'nuevo_en_bandeja') n++;
+        else if (g === 'enviado_profesional') p++;
+        else d++;
+      });
+      var elT = document.getElementById('kpi-total');
+      var elN = document.getElementById('kpi-new');
+      var elP = document.getElementById('kpi-progress');
+      var elD = document.getElementById('kpi-done');
+      if (elT) elT.textContent = total;
+      if (elN) elN.textContent = n;
+      if (elP) elP.textContent = p;
+      if (elD) elD.textContent = d;
+    }
+
+    function getFilteredLeads() {
+      var term = String((document.getElementById('leadsQuickSearch') || {}).value || '').toLowerCase().trim();
+      return ALL_LEADS.filter(function(q) {
+        if (currentStatusFilter !== 'all' && normalizeStatusGroup(q.estado_agente) !== currentStatusFilter) {
+          return false;
+        }
+        if (!term) return true;
+        var hay = [q.codigo, q.nombre_cliente, q.telefono_whatsapp, q.email_opcional, q.provincia_nombre, q.municipio, q.sector_nombre, q.explicacion_cliente].join(' ').toLowerCase();
+        return hay.indexOf(term) !== -1;
+      });
+    }
+
+    function setStatusQuickFilter(st, btnEl) {
+      currentStatusFilter = st;
+      document.querySelectorAll('.leads-kpi-card').forEach(function(c) { c.classList.remove('active-kpi'); });
+      if (btnEl) btnEl.classList.add('active-kpi');
+      applyLeadsSearchAndRender();
+    }
+
+    function switchLeadsView(mode) {
+      currentViewMode = mode;
+      try { localStorage.setItem('dp_leads_view', mode); } catch (e) {}
+      document.querySelectorAll('.leads-tab-btn').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-view-tab') === mode);
+      });
+      var listPanel = document.getElementById('view-panel-list');
+      var winPanel = document.getElementById('view-panel-windows');
+      if (mode === 'list') {
+        if (listPanel) listPanel.style.display = 'block';
+        if (winPanel) winPanel.style.display = 'none';
+      } else {
+        if (listPanel) listPanel.style.display = 'none';
+        if (winPanel) winPanel.style.display = 'block';
+      }
+      applyLeadsSearchAndRender();
+    }
+
+    function buildMiniCardHtml(q) {
+      var sm = statusMeta(q.estado_agente);
+      var cleanTel = String(q.telefono_whatsapp || '').replace(/[^0-9]/g, '');
+      var dateStr = q.created_at ? new Date(q.created_at).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      var excerpt = String(q.explicacion_cliente || '').trim();
+      if (excerpt.length > 115) excerpt = excerpt.slice(0, 115) + '…';
+
+      return (
+        '<div class="mini-lead-card ' + sm.cls + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+            '<span style="background:#0f172a;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;">' + esc(q.codigo) + '</span>' +
+            '<span style="font-size:11px;color:#64748b;">🕒 ' + esc(dateStr) + '</span>' +
+          '</div>' +
+          '<div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px;">👤 ' + esc(q.nombre_cliente) + '</div>' +
+          '<div class="contact-chips" style="margin:6px 0;">' +
+            (q.telefono_whatsapp
+              ? '<a href="tel:' + esc(q.telefono_whatsapp) + '" class="contact-chip chip-phone" style="font-size:11.5px;padding:3px 8px;">📞 ' + esc(q.telefono_whatsapp) + '</a>' +
+                (cleanTel ? '<a href="https://wa.me/34' + esc(cleanTel) + '" target="_blank" class="contact-chip chip-wa" style="font-size:11.5px;padding:3px 8px;">💬 WA</a>' : '')
+              : '<span class="contact-chip chip-muted" style="font-size:11.5px;padding:3px 8px;">Sin tel.</span>') +
+            (q.email_opcional
+              ? '<a href="mailto:' + esc(q.email_opcional) + '" class="contact-chip chip-email" style="font-size:11.5px;padding:3px 8px;">✉️ ' + esc(q.email_opcional) + '</a>'
+              : '<span class="contact-chip chip-muted" style="font-size:11.5px;padding:3px 8px;">Sin correo</span>') +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">' +
+            '<span style="background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;">📍 ' + esc(q.provincia_nombre) + (q.municipio && q.municipio !== q.provincia_nombre ? ' · ' + esc(q.municipio) : '') + '</span>' +
+            '<span style="background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;">🛠️ ' + esc(q.sector_nombre) + '</span>' +
+          '</div>' +
+          (excerpt ? '<p style="margin:0 0 10px;font-size:12.5px;color:#475569;line-height:1.45;background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">"' + esc(excerpt) + '"</p>' : '') +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #f1f5f9;">' +
+            '<select onchange="quickChangeLeadStatus(' + q.id + ', this.value)" style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px;font-weight:700;background:#fff;">' +
+              '<option value="nuevo_en_bandeja"' + (normalizeStatusGroup(q.estado_agente) === 'nuevo_en_bandeja' ? ' selected' : '') + '>🔴 Pendiente</option>' +
+              '<option value="enviado_profesional"' + (normalizeStatusGroup(q.estado_agente) === 'enviado_profesional' ? ' selected' : '') + '>🟡 En gestión</option>' +
+              '<option value="desbloqueado_pagado"' + (normalizeStatusGroup(q.estado_agente) === 'desbloqueado_pagado' ? ' selected' : '') + '>🟢 Atendido</option>' +
+            '</select>' +
+            '<button type="button" onclick="openLeadModal(' + q.id + ')" style="background:#0f172a;color:#fff;border:none;padding:6px 11px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Ver ficha</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderWindowsBoard(filtered) {
+      var container = document.getElementById('windowsBoardContainer');
+      if (!container) return;
+
+      if (currentViewMode === 'status') {
+        var columns = [
+          { key: 'nuevo_en_bandeja', title: '🔴 Pendiente de contactar', accent: '#ef4444', bg: '#fef2f2', text: '#dc2626', items: [] },
+          { key: 'enviado_profesional', title: '🟡 En gestión', accent: '#f59e0b', bg: '#fffbeb', text: '#b45309', items: [] },
+          { key: 'desbloqueado_pagado', title: '🟢 Atendido / Cerrado', accent: '#16a34a', bg: '#f0fdf4', text: '#15803d', items: [] }
+        ];
+        filtered.forEach(function(q) {
+          var g = normalizeStatusGroup(q.estado_agente);
+          var col = columns.find(function(c) { return c.key === g; }) || columns[0];
+          col.items.push(q);
+        });
+
+        container.innerHTML = columns.map(function(col) {
+          return (
+            '<div class="window-block" style="border-top:4px solid ' + col.accent + ';">' +
+              '<div class="window-block-header">' +
+                '<div class="window-block-title">' + col.title + '</div>' +
+                '<span style="background:' + col.bg + ';color:' + col.text + ';border:1px solid ' + col.accent + '44;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;">' + col.items.length + '</span>' +
+              '</div>' +
+              '<div class="window-block-body">' +
+                (col.items.length
+                  ? col.items.map(buildMiniCardHtml).join('')
+                  : '<div style="padding:26px 12px;text-align:center;color:#94a3b8;font-size:13px;">Sin clientes en este estado</div>') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+        return;
+      }
+
+      // Agrupado por Ciudades o por Servicios
+      var isCity = currentViewMode === 'city';
+      var groupsMap = new Map();
+      filtered.forEach(function(q) {
+        var key = isCity ? (q.provincia_nombre || 'Sin ciudad') : (q.sector_nombre || 'Sin servicio');
+        if (!groupsMap.has(key)) groupsMap.set(key, []);
+        groupsMap.get(key).push(q);
+      });
+
+      var groups = Array.from(groupsMap.entries()).sort(function(a, b) {
+        var newA = a[1].filter(function(x) { return normalizeStatusGroup(x.estado_agente) === 'nuevo_en_bandeja'; }).length;
+        var newB = b[1].filter(function(x) { return normalizeStatusGroup(x.estado_agente) === 'nuevo_en_bandeja'; }).length;
+        if (newB !== newA) return newB - newA;
+        return b[1].length - a[1].length;
+      });
+
+      if (!groups.length) {
+        container.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:36px;text-align:center;color:#64748b;">No hay clientes que coincidan con el filtro actual.</div>';
+        return;
+      }
+
+      container.innerHTML = groups.map(function(entry) {
+        var label = entry[0];
+        var items = entry[1];
+        var pendingCount = items.filter(function(x) { return normalizeStatusGroup(x.estado_agente) === 'nuevo_en_bandeja'; }).length;
+        var icon = isCity ? '📍' : '🛠️';
+        var accent = isCity ? '#2563eb' : '#7c3aed';
+        return (
+          '<div class="window-block" style="border-top:4px solid ' + accent + ';">' +
+            '<div class="window-block-header">' +
+              '<div class="window-block-title"><span>' + icon + '</span><span>' + esc(label) + '</span></div>' +
+              '<div style="display:flex;align-items:center;gap:6px;">' +
+                (pendingCount > 0 ? '<span style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">' + pendingCount + ' nuevos</span>' : '') +
+                '<span style="background:#f1f5f9;color:#0f172a;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;">' + items.length + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="window-block-body">' +
+              items.map(buildMiniCardHtml).join('') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function applyLeadsSearchAndRender() {
+      var filtered = getFilteredLeads();
+      var allowedIds = new Set(filtered.map(function(q) { return String(q.id); }));
+
+      document.querySelectorAll('.full-lead-card').forEach(function(card) {
+        var id = card.getAttribute('data-lead-id');
+        card.style.display = allowedIds.has(String(id)) ? 'block' : 'none';
+      });
+
+      if (currentViewMode !== 'list') {
+        renderWindowsBoard(filtered);
+      }
+    }
+
+    async function persistLeadUpdate(id, payload) {
+      var res = await fetch('/admin/presupuestos/' + encodeURIComponent(id) + '/actualizar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Error guardando cambios');
+      var data = await res.json();
+      var lead = ALL_LEADS.find(function(x) { return String(x.id) === String(id); });
+      if (lead) {
+        if (payload.estado_agente !== undefined) lead.estado_agente = payload.estado_agente;
+        if (payload.notas_agente !== undefined) lead.notas_agente = payload.notas_agente;
+      }
+      // Sincronizar tarjeta de lista completa
+      var fullCard = document.getElementById('quote-' + id);
+      if (fullCard && payload.estado_agente !== undefined) {
+        var sm = statusMeta(payload.estado_agente);
+        fullCard.setAttribute('data-lead-status', payload.estado_agente);
+        fullCard.style.borderLeftColor = sm.color;
+        var badge = fullCard.querySelector('.full-card-status-badge');
+        if (badge) badge.textContent = sm.label;
+        var sel = document.getElementById('list-status-' + id);
+        if (sel) sel.value = normalizeStatusGroup(payload.estado_agente);
+      }
+      if (payload.notas_agente !== undefined) {
+        var ta = document.getElementById('list-notes-' + id);
+        if (ta) ta.value = payload.notas_agente;
+      }
+      updateKpiCounters();
+      applyLeadsSearchAndRender();
+      if (typeof window.refreshAdminQuoteBell === 'function') {
+        window.refreshAdminQuoteBell();
+      }
+      return data;
+    }
+
+    async function quickChangeLeadStatus(id, newStatus) {
+      try {
+        await persistLeadUpdate(id, { estado_agente: newStatus });
+      } catch (e) {
+        alert('No se pudo actualizar el estado: ' + e.message);
+      }
+    }
+
+    function handleInlineStatusSubmit(ev, id) {
+      ev.preventDefault();
+      var sel = document.getElementById('list-status-' + id);
+      if (!sel) return true;
+      quickChangeLeadStatus(id, sel.value);
+      return false;
+    }
+
+    async function handleInlineNotesSubmit(ev, id) {
+      ev.preventDefault();
+      var ta = document.getElementById('list-notes-' + id);
+      var msg = document.getElementById('list-notes-saved-' + id);
+      try {
+        await persistLeadUpdate(id, { notas_agente: ta ? ta.value : '' });
+        if (msg) {
+          msg.style.display = 'inline';
+          setTimeout(function() { msg.style.display = 'none'; }, 2000);
+        }
+      } catch (e) {
+        alert('Error guardando notas: ' + e.message);
+      }
+      return false;
+    }
+
+    function openLeadModal(id) {
+      var q = ALL_LEADS.find(function(x) { return String(x.id) === String(id); });
+      if (!q) return;
+      activeModalLeadId = q.id;
+      var sm = statusMeta(q.estado_agente);
+      var cleanTel = String(q.telefono_whatsapp || '').replace(/[^0-9]/g, '');
+
+      document.getElementById('modalLeadBadges').innerHTML =
+        '<span style="background:#0f172a;color:#fff;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:6px;">' + esc(q.codigo) + '</span>' +
+        '<span style="background:#dbeafe;color:#1d4ed8;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:6px;">📍 ' + esc(q.provincia_nombre) + ' · ' + esc(q.municipio) + '</span>' +
+        '<span style="background:#f1f5f9;color:#334155;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px;">🛠️ ' + esc(q.sector_nombre) + '</span>';
+
+      document.getElementById('modalLeadName').textContent = '👤 ' + q.nombre_cliente;
+      document.getElementById('modalLeadMeta').innerHTML =
+        '🕒 ' + esc(new Date(q.created_at).toLocaleString('es-ES')) + ' · Origen: <strong>' + esc(q.origen_titulo) + '</strong>';
+
+      document.getElementById('modalLeadContacts').innerHTML =
+        (q.telefono_whatsapp
+          ? '<a href="tel:' + esc(q.telefono_whatsapp) + '" class="contact-chip chip-phone">📞 ' + esc(q.telefono_whatsapp) + '</a>' +
+            (cleanTel ? '<a href="https://wa.me/34' + esc(cleanTel) + '" target="_blank" class="contact-chip chip-wa">💬 Abrir WhatsApp ↗</a>' : '')
+          : '<span class="contact-chip chip-muted">📞 Sin teléfono</span>') +
+        (q.email_opcional
+          ? '<a href="mailto:' + esc(q.email_opcional) + '" class="contact-chip chip-email">✉️ ' + esc(q.email_opcional) + '</a>' +
+            '<button type="button" onclick="copyTextToClipboard(\'' + esc(q.email_opcional).replace(/'/g, "\\'") + '\', this)" style="background:#fff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;">📋 Copiar correo</button>'
+          : '<span class="contact-chip chip-muted">✉️ Sin correo</span>');
+
+      document.getElementById('modalLeadExplanation').textContent = q.explicacion_cliente || 'Sin explicación escrita.';
+
+      var fields = Object.entries(q.campos_formulario_json || {});
+      document.getElementById('modalLeadFields').innerHTML = fields.length
+        ? fields.map(function(pair) { return '<li><strong>' + esc(pair[0].replace(/_/g, ' ')) + ':</strong> ' + esc(pair[1]) + '</li>'; }).join('')
+        : '<li style="color:#94a3b8;">Sin campos adicionales</li>';
+
+      var files = Array.isArray(q.archivos_adjuntos) ? q.archivos_adjuntos : [];
+      document.getElementById('modalLeadFiles').innerHTML = files.length
+        ? '<strong style="font-size:12px;color:#1d4ed8;display:block;margin-bottom:6px;">📎 Archivos adjuntos:</strong>' +
+          files.map(function(f) {
+            return '<a href="/admin/archivos/forms/' + encodeURIComponent(f.filename) + '" download style="display:inline-block;background:#dbeafe;color:#1e40af;padding:5px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;margin-right:6px;">📥 ' + esc(f.originalName || f.filename) + '</a>';
+          }).join('')
+        : '';
+
+      document.getElementById('modalLeadStatus').value = normalizeStatusGroup(q.estado_agente);
+      document.getElementById('modalLeadNotes').value = q.notas_agente || '';
+      document.getElementById('leadDetailModal').classList.add('open');
+    }
+
+    function closeLeadModal() {
+      document.getElementById('leadDetailModal').classList.remove('open');
+      activeModalLeadId = null;
+    }
+
+    async function saveLeadFromModal() {
+      if (!activeModalLeadId) return;
+      try {
+        await persistLeadUpdate(activeModalLeadId, {
+          estado_agente: document.getElementById('modalLeadStatus').value,
+          notas_agente: document.getElementById('modalLeadNotes').value
+        });
+        closeLeadModal();
+      } catch (e) {
+        alert('Error al guardar: ' + e.message);
+      }
+    }
+
+    async function deleteLeadFromModal() {
+      if (!activeModalLeadId) return;
+      if (!confirm('¿Eliminar permanentemente este formulario?')) return;
+      try {
+        var res = await fetch('/admin/presupuestos/' + encodeURIComponent(activeModalLeadId) + '/eliminar', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          credentials: 'same-origin'
+        });
+        if (!res.ok) throw new Error('Error eliminando');
+        var idToRemove = activeModalLeadId;
+        ALL_LEADS = ALL_LEADS.filter(function(x) { return String(x.id) !== String(idToRemove); });
+        var fullCard = document.getElementById('quote-' + idToRemove);
+        if (fullCard) fullCard.remove();
+        closeLeadModal();
+        updateKpiCounters();
+        applyLeadsSearchAndRender();
+        if (typeof window.refreshAdminQuoteBell === 'function') window.refreshAdminQuoteBell();
+      } catch (e) {
+        alert('No se pudo eliminar: ' + e.message);
+      }
+    }
+
+    // Inicializar vista y detectar llegada desde la campana (#quote-ID)
+    window.addEventListener('DOMContentLoaded', function() {
+      var hash = window.location.hash || '';
+      var m = hash.match(/^#quote-(\d+)$/);
+      if (m && m[1]) {
+        switchLeadsView('list');
+        var el = document.getElementById('quote-' + m[1]);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('quote-highlight');
+        }
+      } else {
+        switchLeadsView(currentViewMode);
+      }
+    });
+  </script>
 </body>
 </html>
